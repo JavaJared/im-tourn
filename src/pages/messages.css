@@ -1,0 +1,14 @@
+.messages-page { max-width: 48rem; margin-inline: auto; text-align: left; }
+.messages-page h2, .chat-form { margin-top: 1.25rem; }
+.chat-form fieldset { min-width: 0; border: 0; padding: 0; display: grid; gap: .8rem; }
+.chat-form label { display: grid; gap: .35rem; }
+.chat-form textarea, .chat-form input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font: inherit; padding: .65rem; }
+.chat-form button, .chat-form legend { justify-self: start; }
+.chat-recipients { display: flex; flex-wrap: wrap; gap: .75rem; }
+.chat-recipients label { display: flex; align-items: center; }
+.chat-list, .chat-history { list-style: none; padding: 0; }
+.chat-list li, .chat-history li { border-bottom: 1px solid currentColor; padding-block: .65rem; }
+.chat-list button { display: grid; width: 100%; gap: .25rem; padding: .5rem; text-align: left; color: inherit; background: transparent; border: 0; cursor: pointer; }
+.chat-list span, .chat-history p, .messages-page h1 { overflow-wrap: anywhere; }
+.chat-history time { font-size: .8rem; margin-inline-start: .7rem; }
+.chat-history p { white-space: pre-wrap; margin-block: .35rem; }

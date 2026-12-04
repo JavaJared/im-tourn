@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-const pages = new Set(['arena','home','browse','friends','profile','my-activities','my-brackets','create','fill','pdf','weekly','champions','pools','create-pool','prediction-pools','create-prediction-pool','rankings','create-ranking','my-rankings','drafts','create-draft','my-drafts','privacy','terms','admin','kristin-tiers']);
+const pages = new Set(['arena','home','browse','friends','messages','profile','my-activities','my-brackets','create','fill','pdf','weekly','champions','pools','create-pool','prediction-pools','create-prediction-pool','rankings','create-ranking','my-rankings','drafts','create-draft','my-drafts','privacy','terms','admin','kristin-tiers']);
 export function readView(search) {
   const value = new URLSearchParams(search).get('view') || 'home';
-  return pages.has(value) || /^(debate-|feed-post-|pool-|prediction-pool-|ranking-|ranking-vote-|draft-|kristin-tiers-|custom-bracket-|saved-custom-bracket-|fill-bracket-|saved-bracket-|local-bracket-|profile-)[\w-]+$/.test(value) ? value : 'not-found';
+  return pages.has(value) || /^(chat-|debate-|feed-post-|pool-|prediction-pool-|ranking-|ranking-vote-|draft-|kristin-tiers-|custom-bracket-|saved-custom-bracket-|fill-bracket-|saved-bracket-|local-bracket-|profile-)[\w-]+$/.test(value) ? value : 'not-found';
 }
 export function returnView(fallback = 'home') {
   if (typeof window === 'undefined') return fallback;

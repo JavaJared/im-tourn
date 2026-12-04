@@ -57,6 +57,17 @@ exports.readBracketNotification = onCall(async req => {
   const uid = user(req), {notificationId,open} = req.data || {};
   if (!valid(notificationId)) throw new HttpsError('invalid-argument','Invalid notification.');
   const ref = inbox(uid).doc(notificationId);
+  if (notificationId.startsWith('chat-')) {
+    const { messageId } = req.data;
+    if (!valid(messageId)) throw new HttpsError('invalid-argument','Invalid message.');
+    return db.runTransaction(async tx => {
+      const current = (await tx.get(ref)).data();
+      if (!current) return {read:false, view:null};
+      const read = current.messageId === messageId;
+      if (read && !current.read) tx.update(ref,{read:true});
+      return {read, view:open ? 'chat-' + current.chatId : null};
+    });
+  }
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError('not-found','Notification unavailable.');
   const data = snap.data();

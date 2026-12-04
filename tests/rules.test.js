@@ -22,6 +22,23 @@ run('Firestore and Storage trust boundaries', () => {
   });
   afterAll(async () => env.cleanup());
   const db = uid => uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore();
+  test('chat members can read messages and only the server can write them', async () => {
+    const chat = 'chats/private', message = chat + '/messages/first';
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(),chat),{members:['alice','bob']});
+      await setDoc(doc(ctx.firestore(),message),{text:'Hello'});
+    });
+    const notice = 'notificationInboxes/alice/items/chat-private';
+    await assertSucceeds(getDoc(doc(db('alice'),notice)));
+    await assertFails(getDoc(doc(db('bob'),notice)));
+    await assertFails(setDoc(doc(db('alice'),notice),{read:true}));
+    for (const path of [chat,message]) {
+      await assertSucceeds(getDoc(doc(db('alice'),path)));
+      await assertFails(getDoc(doc(db('eve'),path)));
+      await assertFails(getDoc(doc(db(),path)));
+      await assertFails(setDoc(doc(db('alice'),path),{text:'Forged'}));
+    }
+  });
   test('friend profiles, codes, limits and relationships are server-only', async () => {
     for (const path of ['bracketPosts/post','bracketPosts/post/comments/comment','bracketPosts/post/likes/alice','socialWriteLimits/alice-posts','accountProfiles/alice','usernames/forged','friendProfiles/alice','friendCodes/ABC','friendRequestLimits/alice','friendships/forged']) {
       await assertFails(getDoc(doc(db('alice'), path)));
