@@ -75,14 +75,26 @@ function Inbox({ uid, onNavigate }) {
   const [compose, setCompose] = useState(false), [size, setSize] = useState(30);
   const source = useMemo(() => query(collection(db,'chats'), where('members','array-contains',uid), orderBy('updatedAt','desc'), limit(size + 1)), [uid, size]);
   const list = useLive(source);
-  return <><h1>Messages</h1><button className="nav-btn" onClick={() => setCompose(!compose)}>{compose ? 'Cancel new chat' : 'New chat'}</button>
-    {compose && <section><h2>New chat</h2><Composer onSent={id => onNavigate('chat-' + id)}/></section>}
-    <h2>Conversations</h2><LoadState result={list}/>
-    {list.data?.length === 0 && <p>No conversations yet. Start a chat with one friend, or select several to create a group.</p>}
-    <ul className="chat-list">{list.data?.slice(0,size).map(chat => <li key={chat.id}><button onClick={() => onNavigate('chat-' + chat.id)}>
-      <strong><ChatName chat={chat} uid={uid}/></strong><span>{chat.lastSenderId === uid && 'You: '}{chat.preview}</span></button></li>)}</ul>
-    {list.data?.length > size && <button className="back-btn" onClick={() => setSize(size + 30)}>More conversations</button>}
-  </>;
+  return <div className="chat-inbox">
+    <div className="chat-inbox-header">
+      <h1>Messages</h1>
+      <button className={compose ? 'back-btn' : 'nav-btn'} aria-expanded={compose} onClick={() => setCompose(!compose)}>
+        {compose ? 'Cancel new chat' : 'New chat'}
+      </button>
+    </div>
+    {compose && <section className="chat-panel"><h2>New chat</h2><Composer onSent={id => onNavigate('chat-' + id)}/></section>}
+    <section className="chat-panel" aria-labelledby="conversations-heading">
+      <h2 id="conversations-heading">Conversations</h2>
+      <LoadState result={list}/>
+      {list.data?.length === 0 && <div className="chat-empty">
+        <strong>No conversations yet</strong>
+        <p>Start a chat with one friend, or select several to create a group.</p>
+      </div>}
+      {list.data?.length > 0 && <ul className="chat-list">{list.data.slice(0,size).map(chat => <li key={chat.id}><button onClick={() => onNavigate('chat-' + chat.id)}>
+        <strong><ChatName chat={chat} uid={uid}/></strong><span>{chat.lastSenderId === uid && 'You: '}{chat.preview}</span></button></li>)}</ul>}
+      {list.data?.length > size && <button className="back-btn" onClick={() => setSize(size + 30)}>More conversations</button>}
+    </section>
+  </div>;
 }
 
 function Thread({ uid, chatId, onNavigate }) {
