@@ -6,6 +6,7 @@ import BracketUrlPage from '../pages/brackets/BracketUrlPage';
 import {
   ArenaPage,
   FriendsPage,
+  MessagesPage,
   ProfilePage,
   RankingsBrowsePage,
   CreateRankingPage,
@@ -61,6 +62,7 @@ export default function AppRoutes({
       {view === 'home' && <ForYouPage key={currentUser?.uid || 'guest'} onNavigate={setView} />}
       {view.startsWith('feed-post-') && <BracketPostPage key={view} postId={view.slice('feed-post-'.length)} onNavigate={setView} />}
       {view === 'browse' && <HomePage onFillOut={handleFillOut} onNavigate={setView} />}
+      {(view === 'messages' || view.startsWith('chat-')) && <MessagesPage uid={currentUser?.uid} chatId={view.startsWith('chat-') ? view.slice(5) : null} onNavigate={setView} />}
       {view === 'friends' && <FriendsPage key={currentUser?.uid || 'guest'} onNavigate={setView} />}
       {view === 'profile' && <ProfilePage onNavigate={setView} />}
       {view.startsWith('profile-') && <ProfilePage profileId={view.slice('profile-'.length)} onNavigate={setView} />}

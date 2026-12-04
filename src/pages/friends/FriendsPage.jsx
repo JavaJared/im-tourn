@@ -57,6 +57,7 @@ export default function FriendsPage({ onNavigate }) {
   const action = (f, value) => perform('respondToFriend', { friendId:f.friendId, action:value }, value === 'accept' ? 'Friend request accepted.' : value === 'remove' ? 'Friend removed. Shared history access has ended.' : 'Request dismissed.');
   return <div className="home-container friends-page">
     <h1>Friends</h1>
+    <button className="back-btn" onClick={() => onNavigate('messages')}>Messages</button>
 
     <section className="friend-section"><h2>Add a friend</h2>
       <details className="friend-invite"><summary>Invite with a friend code</summary>{profile ? <label>Your friend code<input readOnly value={profile.code} onFocus={e => e.target.select()} /></label> : profileError ? <p role="alert">{profileError} <button onClick={() => setProfileRetry(n => n + 1)}>Retry friend code</button></p> : <BracketLoader compact label="Loading your friend code…" />}</details>

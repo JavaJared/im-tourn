@@ -149,6 +149,15 @@ service cloud.firestore {
         && request.resource.data.items.size() <= 60
         && only(['title','tierLabels','items','placements','updatedAt']);
     }
+    match /notificationInboxes/{userId}/items/{itemId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+    }
+    match /chats/{chatId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      match /messages/{messageId} {
+        allow read: if signedIn() && request.auth.uid in pool('chats', chatId).members;
+      }
+    }
     match /feedback/{id} {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid
         && request.resource.data.keys().hasOnly(['userId','type','subject','description','email','createdAt'])

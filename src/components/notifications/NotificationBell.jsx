@@ -2,10 +2,12 @@ import BracketLoader from '../BracketLoader';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {callServer} from '../../services/server';
+import {collection, limit, onSnapshot, query, where} from 'firebase/firestore';
+import {db} from '../../firebase';
 import {useDialog} from '../../lib/useDialog';
 import './notifications.css';
 
-export default function NotificationBell({onNavigate}) {
+export default function NotificationBell({onNavigate, userId}) {
   const [open,setOpen]=useState(false),[count,setCount]=useState(0),[items,setItems]=useState([]);
   const [cursor,setCursor]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState('');
   const alive=useRef(true),version=useRef(0),working=useRef(false),countVersion=useRef(0);
@@ -20,10 +22,23 @@ export default function NotificationBell({onNavigate}) {
       catch {/* The inbox provides an explicit retry if fetching fails. */}
       finally{pending=false;}
     };
-    poll();const timer=setInterval(poll,60000);
+    // Keep the badge live while signed in. Limit reads to the badge's 99+ ceiling.
+    let live = false;
+    const unsubscribe = userId && onSnapshot(
+      query(collection(db,'notificationInboxes',userId,'items'),where('read','==',false),limit(100)),
+      snapshot => {
+        if (!alive.current) return;
+        live = true;
+        countVersion.current++;
+        setCount(snapshot.size);
+      },
+      () => { live = false; poll(); }
+    );
+    if (!userId) poll();
+    const timer=setInterval(() => { if (!live) poll(); },60000);
     window.addEventListener('focus',poll);document.addEventListener('visibilitychange',poll);
-    return ()=>{alive.current=false;version.current++;clearInterval(timer);window.removeEventListener('focus',poll);document.removeEventListener('visibilitychange',poll);};
-  },[]);
+    return ()=>{alive.current=false;unsubscribe?.();version.current++;clearInterval(timer);window.removeEventListener('focus',poll);document.removeEventListener('visibilitychange',poll);};
+  },[userId]);
   async function load(next=null) {
     const request=++version.current,sequence=++countVersion.current;
     setLoading(true);setError('');
@@ -41,11 +56,12 @@ export default function NotificationBell({onNavigate}) {
     // Invalidate older reads so they cannot restore an unread badge.
     version.current++;countVersion.current++;setLoading(false);
     try {
-      const result=await callServer('readBracketNotification',{notificationId:item.id,open:shouldOpen});
+      const result=await callServer('readBracketNotification',{notificationId:item.id,open:shouldOpen,...(item.messageId ? {messageId:item.messageId} : {})});
       if(!alive.current)return;
       countVersion.current++;
+      if(result.read===false){if(result.view && shouldOpen){setOpen(false);onNavigate(result.view);}else await load();return;}
       setItems(previous=>previous.map(entry=>entry.id===item.id?{...entry,read:true}:entry));
-      if(!item.read)setCount(value=>Math.max(0,value-1));
+      if(!userId && !item.read)setCount(value=>Math.max(0,value-1));
       if(shouldOpen){setOpen(false);onNavigate(result.view);}
     }catch(reason){if(alive.current)setError(reason.message||'Could not open notification.');}
     finally{working.current=false;if(alive.current)setBusy('');}
@@ -61,11 +77,11 @@ export default function NotificationBell({onNavigate}) {
         <button className="back-btn" disabled={loading||!!busy} onClick={()=>load()}>Refresh</button>
         {error&&<p role="alert">{error} <button className="back-btn" disabled={loading||!!busy} onClick={()=>load()}>Retry</button></p>}
         {loading&&<BracketLoader compact label="Loading notifications…" />}
-        {!loading&&!error&&!items.length&&<p>No shared brackets yet.</p>}
+        {!loading&&!error&&!items.length&&<p>No notifications yet.</p>}
         <ul>{items.map(item=><li key={item.id} className={item.read?'':'notification-unread'}>
-          <p>{!item.read&&<strong>New · </strong>}{item.username?`@${item.username}`:'A friend'} sent you a bracket</p>
+          <p>{!item.read&&<strong>New · </strong>}{item.username?`@${item.username}`:'A friend'} {item.kind==='chat-message' ? 'sent a message' : 'sent you a bracket'}</p>
           <strong>{item.title}</strong>
-          <div><button className="nav-btn" disabled={!!busy} onClick={()=>read(item,true)}>{busy===item.id?'Working…':'Open bracket'}</button>
+          <div><button className="nav-btn" disabled={!!busy} onClick={()=>read(item,true)}>{busy===item.id?'Working…':item.kind==='chat-message'?'Open chat':'Open bracket'}</button>
           {!item.read&&<button className="back-btn" disabled={!!busy} onClick={()=>read(item,false)}>Mark read</button>}</div>
         </li>)}</ul>
         {cursor&&<button className="back-btn" disabled={loading||!!busy} onClick={()=>load(cursor)}>Load older notifications</button>}

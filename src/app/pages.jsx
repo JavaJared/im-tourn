@@ -62,6 +62,7 @@ export const PDFPage = lazy(() => import('../pages/brackets/PDFPage.jsx'));
 
 export const MyActivitiesPage = lazy(() => import('../pages/activities/MyActivitiesPage.jsx'));
 
+export const MessagesPage = lazy(() => import('../pages/MessagesPage'));
 export const FriendsPage = lazy(() => import('../pages/friends/FriendsPage'));
 export const ProfilePage = lazy(() => import('../pages/friends/ProfilePage'));
 

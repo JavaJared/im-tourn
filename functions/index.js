@@ -146,7 +146,7 @@ for (const [name, handler] of Object.entries(require('./arena'))) {
   if (name !== 'internal') exports[name] = handler;
 }
 
-Object.assign(exports, require('./arena-requests'));
+Object.assign(exports, require('./arena-requests'), require('./messaging'));
 
 exports.managePublishedBracket = require('./published-brackets').managePublishedBracket;
 exports.resetPublishedBracket = require('./bracket-reset').resetPublishedBracket;

@@ -16,7 +16,37 @@ run('accepted friends and shared activity', () => {
     const admin = require('../functions/node_modules/firebase-admin/lib/firestore'); db=admin.getFirestore(); Timestamp=admin.Timestamp;
     pairRef = require('../functions/friends').internal.pairRef;
   });
-  beforeEach(async () => {for (const name of ['bracketPosts','socialWriteLimits','feedPreferences','notificationInboxes','bracketShareLimits','_bracketConsensus','accountProfiles','usernames','friendships','friendProfiles','friendCodes','friendRequestLimits','brackets','customBrackets','submissions','rankings','rankingVotes','rankingEntries','bracketPools','poolEntries']) await db.recursiveDelete(db.collection(name));});
+  beforeEach(async () => {for (const name of ['chats','bracketPosts','socialWriteLimits','feedPreferences','notificationInboxes','bracketShareLimits','_bracketConsensus','accountProfiles','usernames','friendships','friendProfiles','friendCodes','friendRequestLimits','brackets','customBrackets','submissions','rankings','rankingVotes','rankingEntries','bracketPools','poolEntries']) await db.recursiveDelete(db.collection(name));});
+  test('messages require membership, deduplicate retries and notify only recipients', async () => {
+    const first = { recipients:['bob'], text:'Hello!', requestId:'first' };
+    await expect(call('sendChatMessage',null,first)).rejects.toMatchObject({code:'unauthenticated'});
+    await expect(call('sendChatMessage','alice',first)).rejects.toMatchObject({code:'permission-denied'});
+    await connect();
+    const {chatId} = await call('sendChatMessage','alice',first);
+    await call('sendChatMessage','alice',first);
+    expect((await db.collection('chats/' + chatId + '/messages').get()).size).toBe(1);
+    expect((await call('listBracketNotifications','alice')).unreadCount).toBe(0);
+    const [notice] = (await call('listBracketNotifications','bob')).items;
+    expect(notice).toMatchObject({kind:'chat-message',chatId,read:false});
+    await call('sendChatMessage','alice',{chatId,text:'Another',requestId:'second'});
+    const ack = {notificationId:notice.id,messageId:notice.messageId,open:true};
+    expect(await call('readBracketNotification','bob',ack)).toEqual({read:false,view:'chat-' + chatId});
+    const updated = await call('listBracketNotifications','bob');
+    expect(updated.unreadCount).toBe(1);
+    await call('readBracketNotification','bob',{...ack,messageId:updated.items[0].messageId});
+    expect((await call('listBracketNotifications','bob')).unreadCount).toBe(0);
+    expect(await call('sendChatMessage','bob',{...first,recipients:['alice']})).toEqual({chatId});
+    await expect(call('sendChatMessage','eve',{chatId,text:'Hello',requestId:'outsider'})).rejects.toMatchObject({code:'permission-denied'});
+    const group = {...first, recipients:['bob','carol'],title:'Watch party'};
+    await expect(call('sendChatMessage','alice',group)).rejects.toMatchObject({code:'permission-denied'});
+    await pairRef('alice','carol').set({status:'accepted'});
+    const {chatId:groupId} = await call('sendChatMessage','alice',group);
+    expect((await call('listBracketNotifications','carol')).items[0]).toMatchObject({chatId:groupId,title:'Watch party'});
+    await call('leaveGroupChat','carol',{chatId:groupId});
+    await call('sendChatMessage','bob',{chatId:groupId,text:'Hello group',requestId:'group-reply'});
+    expect((await call('listBracketNotifications','carol')).items).toHaveLength(0);
+    await expect(call('sendChatMessage','carol',{chatId:groupId,text:'Hello',requestId:'left'})).rejects.toMatchObject({code:'permission-denied'});
+  });
   test('guests can read public profiles and creations, but never private activity', async () => {
     await db.doc('accountProfiles/bob').set({username:'bob_tourn',bio:'Hello',email:'private@example.com'});
     await db.doc('customBrackets/public-profile-bracket').set({hostId:'bob',title:'Public',status:'published'});
