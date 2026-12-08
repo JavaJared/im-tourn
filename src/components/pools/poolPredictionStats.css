@@ -3,6 +3,7 @@
 .cbpd .pool-prediction-stats p { margin: 0 0 14px; max-width: 80ch; color: var(--muted); }
 .cbpd .pool-prediction-stats .prediction-stats-sample { color: var(--text); }
 .cbpd .prediction-stats-notice { padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); }
+.cbpd .pool-prediction-stats > :last-child { margin-bottom: 0; }
 .cbpd .prediction-stats-table { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; }
 .cbpd .prediction-stats-table table { border-collapse: collapse; width: 100%; min-width: 580px; font-size: 14px; }
 .cbpd .prediction-stats-table caption { text-align: left; padding: 12px; background: var(--surface2); font-weight: 600; }

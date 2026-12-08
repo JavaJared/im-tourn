@@ -25,7 +25,7 @@ function useLive(source, single = false) {
 }
 
 function LoadState({ result }) {
-  if (result.error) return <p role="alert">{result.error} <button className="back-btn" onClick={result.retry}>Retry</button></p>;
+  if (result.error) return <p className="chat-load-error" role="alert"><span>{result.error}</span> <button className="back-btn" onClick={result.retry}>Retry</button></p>;
   return !result.data && <p role="status">Loading…</p>;
 }
 
@@ -118,18 +118,21 @@ function Thread({ uid, chatId, onNavigate }) {
     try { await callServer('leaveGroupChat',{chatId}); onNavigate('messages'); }
     catch (reason) { setLeaveError(reason.message); }
   }
-  return <><button className="back-btn" onClick={() => onNavigate('messages')}>All messages</button><LoadState result={chat}/>
-    {chat.data && <><h1><ChatName chat={chat.data} uid={uid}/></h1>
+  return <div className="chat-thread"><button className="back-btn" onClick={() => onNavigate('messages')}>All messages</button><LoadState result={chat}/>
+    {chat.data && <><header className="chat-thread-header"><h1><ChatName chat={chat.data} uid={uid}/></h1>
       {chat.data.title && <details><summary>{chat.data.members.length} members</summary><ul>{chat.data.members.map(id => <li key={id}><UsernameText userId={id}/></li>)}</ul>
         <button className="back-btn" onClick={leave}>Leave group</button>{leaveError && <p role="alert">{leaveError}</p>}</details>}
-      <Composer chatId={chatId}/>
-      <h2>Recent messages</h2><LoadState result={history}/>
+      </header>
+      <div className="chat-panel"><Composer chatId={chatId}/></div>
+      <section className="chat-panel" aria-labelledby="history-heading">
+      <h2 id="history-heading">Recent messages</h2><LoadState result={history}/>
       <ol className="chat-history">{history.data?.slice(0,size).map(message => <li key={message.id}>
-        <strong>{message.senderId === uid ? 'You' : <UsernameText userId={message.senderId}/>}</strong>
-        <time>{message.createdAt?.toDate().toLocaleString()}</time><p>{message.text}</p></li>)}</ol>
+        <div className="chat-byline"><strong>{message.senderId === uid ? 'You' : <UsernameText userId={message.senderId}/>}</strong>
+        <time>{message.createdAt?.toDate().toLocaleString()}</time></div><p>{message.text}</p></li>)}</ol>
       {history.data?.length > size && <button className="back-btn" onClick={() => setSize(size + 50)}>Older messages</button>}
+      </section>
     </>}
-  </>;
+  </div>;
 }
 
 export default function MessagesPage(props) {

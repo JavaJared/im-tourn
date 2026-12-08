@@ -425,3 +425,16 @@
     min-width: 100%;
   }
 }
+.remove-participant-dialog {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.remove-participant-dialog p { line-height: 1.5; }
+.remove-participant-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
